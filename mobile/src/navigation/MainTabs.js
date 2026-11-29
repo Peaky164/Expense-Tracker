@@ -12,11 +12,12 @@ import { colors } from '../theme';
 
 const Tab = createBottomTabNavigator();
 
+// [filled icon when active, outline icon when inactive]
 const ICONS = {
-  Dashboard: 'home',
-  Transactions: 'swap-horizontal',
-  Analytics: 'bar-chart',
-  Profile: 'person',
+  Dashboard: ['home', 'home-outline'],
+  Transactions: ['list', 'list-outline'],
+  Analytics: ['bar-chart', 'bar-chart-outline'],
+  Profile: ['person', 'person-outline'],
 };
 
 // Categories and Budgets stay as screens, hidden from the tab bar,
@@ -48,7 +49,7 @@ const fullScreenTab = {
   tabBarStyle: { display: 'none' },
 };
 
-// The gold "+" in the middle of the bar
+// The gold "+" in the middle of the bar (gold ring, dark centre)
 function AddButton({ onPress }) {
   return (
     <TouchableOpacity
@@ -61,7 +62,9 @@ function AddButton({ onPress }) {
           width: 44,
           height: 44,
           borderRadius: 22,
-          backgroundColor: colors.gold,
+          backgroundColor: colors.background,
+          borderWidth: 2.5,
+          borderColor: colors.gold,
           alignItems: 'center',
           justifyContent: 'center',
           shadowColor: colors.gold,
@@ -71,7 +74,7 @@ function AddButton({ onPress }) {
           elevation: 8,
         }}
       >
-        <Ionicons name="add" size={30} color="#000000" />
+        <Ionicons name="add" size={30} color={colors.gold} />
       </View>
     </TouchableOpacity>
   );
@@ -85,9 +88,33 @@ export default function MainTabs({ user, onLogout }) {
       backBehavior="history"
       screenOptions={({ route }) => ({
         headerShown: false,
-        tabBarIcon: ({ color, size }) => (
-          <Ionicons name={ICONS[route.name]} size={size} color={color} />
-        ),
+        tabBarIcon: ({ focused, color, size }) => {
+          const pair = ICONS[route.name];
+          if (!pair) return null;
+          return (
+            <View style={{ alignItems: 'center' }}>
+              <View
+                style={{
+                  width: 22,
+                  height: 3,
+                  borderRadius: 2,
+                  marginBottom: 3,
+                  backgroundColor: focused ? colors.gold : 'transparent',
+                  shadowColor: colors.gold,
+                  shadowOpacity: focused ? 0.9 : 0,
+                  shadowRadius: 6,
+                  shadowOffset: { width: 0, height: 0 },
+                  elevation: focused ? 6 : 0,
+                }}
+              />
+              <Ionicons name={focused ? pair[0] : pair[1]} size={size} color={color} />
+            </View>
+          );
+        },
+        tabBarLabelStyle: { fontSize: 10, fontWeight: '600' },
+        tabBarLabelPosition: 'below-icon',
+        tabBarAllowFontScaling: false,
+        tabBarItemStyle: { paddingHorizontal: 0 },
         tabBarActiveTintColor: colors.gold,
         tabBarInactiveTintColor: colors.textSecondary,
         tabBarStyle: {
@@ -125,7 +152,11 @@ export default function MainTabs({ user, onLogout }) {
         )}
       </Tab.Screen>
       <Tab.Screen name="Categories" component={CategoriesScreen} options={hiddenTab} />
-      <Tab.Screen name="Budgets" component={BudgetsScreen} options={hiddenTab} />
+      <Tab.Screen
+        name="Budgets"
+        component={BudgetsScreen}
+        options={(p) => ({ ...hiddenTab(p), title: 'Budget Manager' })}
+      />
       <Tab.Screen name="AddTransaction" component={AddTransactionScreen} options={fullScreenTab} />
     </Tab.Navigator>
   );

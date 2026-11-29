@@ -13,6 +13,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect } from "@react-navigation/native";
+import { Ionicons } from "@react-native-vector-icons/ionicons";
 import {
   getBudgetProgress,
   createBudget,
@@ -21,9 +22,11 @@ import {
 } from "../api/budgets";
 import { getCategories } from "../api/categories";
 import { saveOffline, loadOffline, isNetworkError } from "../storage/offline";
+import { iconFor } from "../categoryIcons";
 import { colors } from "../theme";
 
 const OFFLINE_MSG = "You are offline. Connect to the internet to change budgets.";
+const AMBER = "#F59E0B";
 
 function errorText(err) {
   const detail = err?.response?.data?.detail;
@@ -50,6 +53,12 @@ function monthLabel(key) {
     year: "numeric",
   });
 }
+
+const money = (n) => `₹${Number(n).toFixed(2)}`;
+
+// Gold normally, amber near the limit, red when reached or over
+const barColorFor = (pct) =>
+  pct >= 100 ? colors.expense : pct >= 80 ? AMBER : colors.gold;
 
 export default function BudgetsScreen() {
   const [progress, setProgress] = useState([]); // one item per budget in the selected month
@@ -113,6 +122,24 @@ export default function BudgetsScreen() {
   const availableCategories = categories.filter(
     (c) => c.type === "expense" && !usedCategoryIds.includes(c.id)
   );
+
+  // Totals for the Monthly Budget card
+  const totalLimit = progress.reduce((s, b) => s + Number(b.limit_amount), 0);
+  const totalSpent = progress.reduce((s, b) => s + Number(b.spent), 0);
+  const totalLeft = totalLimit - totalSpent;
+  const totalPct = totalLimit > 0 ? (totalSpent / totalLimit) * 100 : 0;
+
+  // Tip worked out from the real budgets
+  let tip = "Set a budget for each category to keep your spending in check.";
+  const over = progress.filter((b) => b.percent_used >= 100);
+  const near = progress.filter((b) => b.percent_used >= 80 && b.percent_used < 100);
+  if (over.length > 0) {
+    tip = `${over[0].category_name} is over its budget this month.`;
+  } else if (near.length > 0) {
+    tip = `${near[0].category_name} is close to its limit. Try to slow down.`;
+  } else if (progress.length > 0) {
+    tip = "You are within all your budgets. Keep it up!";
+  }
 
   const openAdd = () => {
     if (offline) {
@@ -200,10 +227,12 @@ export default function BudgetsScreen() {
 
   const renderItem = ({ item }) => {
     const pct = item.percent_used;
-    // Gold normally, amber near the limit, red when reached or over
-    const barColor =
-      pct >= 100 ? colors.expense : pct >= 80 ? "#F59E0B" : colors.gold;
+    const barColor = barColorFor(pct);
     const remaining = item.remaining;
+    const cat =
+      categories.find((c) => c.id === item.category_id) ||
+      { name: item.category_name, type: "expense" };
+    const ic = iconFor(cat);
 
     return (
       <TouchableOpacity
@@ -213,7 +242,15 @@ export default function BudgetsScreen() {
         activeOpacity={0.7}
       >
         <View style={styles.cardTop}>
-          <Text style={styles.cardTitle}>{item.category_name}</Text>
+          <View style={[styles.iconCircle, { backgroundColor: ic.color + "33" }]}>
+            <Ionicons name={ic.icon} size={20} color={ic.color} />
+          </View>
+          <View style={styles.cardMid}>
+            <Text style={styles.cardTitle}>{item.category_name}</Text>
+            <Text style={styles.cardSub}>
+              {money(item.spent)} / {money(item.limit_amount)}
+            </Text>
+          </View>
           <Text style={[styles.cardPct, { color: barColor }]}>
             {Math.round(pct)}%
           </Text>
@@ -227,20 +264,17 @@ export default function BudgetsScreen() {
           />
         </View>
         <View style={styles.cardBottom}>
-          <Text style={styles.cardSub}>
-            ₹{item.spent.toFixed(2)} of ₹{Number(item.limit_amount).toFixed(2)}
-          </Text>
           <Text
             style={[styles.cardSub, remaining < 0 && { color: colors.expense }]}
           >
             {remaining >= 0
-              ? `₹${remaining.toFixed(2)} left`
-              : `₹${Math.abs(remaining).toFixed(2)} over`}
+              ? `${money(remaining)} left`
+              : `${money(Math.abs(remaining))} over`}
           </Text>
+          <TouchableOpacity onPress={() => confirmDelete(item)}>
+            <Text style={styles.deleteText}>Delete</Text>
+          </TouchableOpacity>
         </View>
-        <TouchableOpacity onPress={() => confirmDelete(item)}>
-          <Text style={styles.deleteText}>Delete</Text>
-        </TouchableOpacity>
       </TouchableOpacity>
     );
   };
@@ -256,15 +290,8 @@ export default function BudgetsScreen() {
     );
   }
 
-  return (
-    <SafeAreaView style={styles.container} edges={["top"]}>
-      <View style={styles.header}>
-        <View />
-        <TouchableOpacity style={styles.addBtn} onPress={openAdd}>
-          <Text style={styles.addBtnText}>+ Add</Text>
-        </TouchableOpacity>
-      </View>
-
+  const header = (
+    <View>
       {offline && (
         <Text style={styles.offlineBanner}>
           You are offline. Showing your last saved data.
@@ -281,6 +308,48 @@ export default function BudgetsScreen() {
         </TouchableOpacity>
       </View>
 
+      <View style={styles.summaryCard}>
+        <Text style={styles.summaryLabel}>Monthly Budget</Text>
+        <Text style={styles.summaryValue}>{money(totalLimit)}</Text>
+        <View style={styles.summaryBarBg}>
+          <View
+            style={[
+              styles.barFill,
+              {
+                width: `${Math.min(totalPct, 100)}%`,
+                backgroundColor: barColorFor(totalPct),
+              },
+            ]}
+          />
+        </View>
+        <View style={styles.summaryBottom}>
+          <Text
+            style={[
+              styles.summaryLeft,
+              totalLeft < 0 && { color: colors.expense },
+            ]}
+          >
+            {totalLeft >= 0
+              ? `${money(totalLeft)} Left`
+              : `${money(Math.abs(totalLeft))} Over`}
+          </Text>
+          <Text style={[styles.summaryPct, { color: barColorFor(totalPct) }]}>
+            {Math.round(totalPct)}% used
+          </Text>
+        </View>
+      </View>
+
+      <View style={styles.sectionRow}>
+        <Text style={styles.sectionTitle}>Category Budgets</Text>
+        <TouchableOpacity style={styles.addBtn} onPress={openAdd}>
+          <Text style={styles.addBtnText}>+ Add</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+
+  return (
+    <SafeAreaView style={styles.container} edges={[]}>
       <FlatList
         data={progress}
         keyExtractor={(item) => String(item.budget_id)}
@@ -290,7 +359,7 @@ export default function BudgetsScreen() {
           setRefreshing(true);
           load();
         }}
-        contentContainerStyle={progress.length === 0 && styles.emptyWrap}
+        ListHeaderComponent={header}
         ListEmptyComponent={
           <Text style={styles.hint}>
             {offline
@@ -298,6 +367,16 @@ export default function BudgetsScreen() {
               : 'No budgets for this month. Tap "+ Add" to set one.'}
           </Text>
         }
+        ListFooterComponent={
+          <View style={styles.tipCard}>
+            <Ionicons name="bulb" size={26} color={colors.gold} />
+            <View style={{ flex: 1, marginLeft: 12 }}>
+              <Text style={styles.tipTitle}>Tip</Text>
+              <Text style={styles.tipText}>{tip}</Text>
+            </View>
+          </View>
+        }
+        contentContainerStyle={{ paddingBottom: 24 }}
       />
 
       <Modal
@@ -321,7 +400,7 @@ export default function BudgetsScreen() {
             ) : availableCategories.length === 0 ? (
               <Text style={styles.hint}>
                 No expense categories left without a budget this month. Create
-                one in the Categories tab.
+                one from Profile, then Categories.
               </Text>
             ) : (
               <View style={styles.chipWrap}>
@@ -383,21 +462,7 @@ const styles = StyleSheet.create({
     padding: 24,
     backgroundColor: colors.background,
   },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
   title: { fontSize: 22, fontWeight: "700", color: colors.gold },
-  addBtn: {
-    backgroundColor: colors.gold,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 10,
-  },
-  addBtnText: { color: "#000000", fontWeight: "700" },
   offlineBanner: {
     backgroundColor: colors.dark,
     color: colors.champagne,
@@ -406,14 +471,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: 8,
     marginHorizontal: 16,
-    marginBottom: 8,
+    marginTop: 12,
   },
   monthRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 24,
-    paddingBottom: 8,
+    paddingVertical: 8,
   },
   arrow: { fontSize: 32, paddingHorizontal: 12, color: colors.gold },
   monthText: {
@@ -423,6 +488,51 @@ const styles = StyleSheet.create({
     textAlign: "center",
     color: colors.text,
   },
+  summaryCard: {
+    marginHorizontal: 16,
+    padding: 18,
+    borderRadius: 16,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.gold,
+    shadowColor: colors.gold,
+    shadowOpacity: 0.35,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 0 },
+    elevation: 6,
+  },
+  summaryLabel: { color: colors.textSecondary, fontSize: 14 },
+  summaryValue: { color: colors.text, fontSize: 30, fontWeight: "700", marginTop: 4 },
+  summaryBarBg: {
+    height: 10,
+    backgroundColor: colors.background,
+    borderRadius: 5,
+    marginTop: 14,
+    overflow: "hidden",
+  },
+  summaryBottom: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginTop: 10,
+  },
+  summaryLeft: { color: colors.income, fontWeight: "700", fontSize: 15 },
+  summaryPct: { fontWeight: "700", fontSize: 15 },
+  sectionRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+    marginTop: 22,
+    marginBottom: 4,
+  },
+  sectionTitle: { fontSize: 17, fontWeight: "700", color: colors.text },
+  addBtn: {
+    backgroundColor: colors.gold,
+    paddingHorizontal: 16,
+    paddingVertical: 7,
+    borderRadius: 10,
+  },
+  addBtnText: { color: "#000000", fontWeight: "700" },
   card: {
     marginHorizontal: 16,
     marginVertical: 6,
@@ -437,9 +547,17 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 0 },
     elevation: 4,
   },
-  cardTop: { flexDirection: "row", justifyContent: "space-between" },
+  cardTop: { flexDirection: "row", alignItems: "center" },
+  iconCircle: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  cardMid: { flex: 1, marginLeft: 12 },
   cardTitle: { fontSize: 16, fontWeight: "600", color: colors.text },
-  cardPct: { fontSize: 14, fontWeight: "700" },
+  cardPct: { fontSize: 15, fontWeight: "700" },
   barBg: {
     height: 8,
     backgroundColor: colors.background,
@@ -450,9 +568,21 @@ const styles = StyleSheet.create({
   barFill: { height: 8, borderRadius: 4 },
   cardBottom: { flexDirection: "row", justifyContent: "space-between" },
   cardSub: { fontSize: 12, color: colors.textSecondary },
-  deleteText: { color: colors.expense, fontSize: 12, marginTop: 8 },
-  emptyWrap: { flexGrow: 1, alignItems: "center", justifyContent: "center" },
-  hint: { color: colors.textSecondary, marginTop: 8, textAlign: "center" },
+  deleteText: { color: colors.expense, fontSize: 12 },
+  tipCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginHorizontal: 16,
+    marginTop: 18,
+    padding: 14,
+    borderRadius: 14,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.gold,
+  },
+  tipTitle: { color: colors.gold, fontWeight: "700", marginBottom: 2 },
+  tipText: { color: colors.text, fontSize: 14 },
+  hint: { color: colors.textSecondary, marginTop: 16, textAlign: "center" },
   form: { padding: 16 },
   label: {
     fontSize: 14,
