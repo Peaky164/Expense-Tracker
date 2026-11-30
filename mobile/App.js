@@ -4,6 +4,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import LoginScreen from './src/screens/LoginScreen';
 import SignupScreen from './src/screens/SignupScreen';
 import LockScreen from './src/screens/LockScreen';
+import WelcomeScreen from './src/screens/WelcomeScreen';
 import MainTabs from './src/navigation/MainTabs';
 import { getMe } from './src/api/auth';
 import { clearToken } from './src/storage/token';
@@ -23,6 +24,7 @@ export default function App() {
   const [checking, setChecking] = useState(true);
   const [locked, setLocked] = useState(false);
   const [showSignup, setShowSignup] = useState(false);
+  const [showWelcome, setShowWelcome] = useState(true);
   const pushTokenRef = useRef(null);
 
   // Whenever someone is logged in, register this phone for budget alerts
@@ -105,6 +107,20 @@ export default function App() {
   }
 
   if (!user) {
+    if (showWelcome) {
+      return (
+        <WelcomeScreen
+          onGetStarted={() => {
+            setShowSignup(true);
+            setShowWelcome(false);
+          }}
+          onSignIn={() => {
+            setShowSignup(false);
+            setShowWelcome(false);
+          }}
+        />
+      );
+    }
     return showSignup ? (
       <SignupScreen onLoggedIn={handleLoggedIn} onBack={() => setShowSignup(false)} />
     ) : (
