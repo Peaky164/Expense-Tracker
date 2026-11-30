@@ -10,6 +10,7 @@ export default function ProfileScreen({ user, onLogout, navigation }) {
   const rows = [
     { icon: "pricetags", label: "Categories", onPress: () => navigation.navigate("Categories") },
     { icon: "pie-chart", label: "Budgets", onPress: () => navigation.navigate("Budgets") },
+    { icon: "settings", label: "Settings", onPress: () => navigation.navigate("Settings") },
     {
       icon: "information-circle",
       label: "About app",

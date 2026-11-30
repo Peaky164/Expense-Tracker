@@ -4,6 +4,7 @@ import BudgetsScreen from "../screens/BudgetsScreen";
 import TransactionsScreen from "../screens/TransactionsScreen";
 import AnalyticsScreen from "../screens/AnalyticsScreen";
 import ProfileScreen from "../screens/ProfileScreen";
+import SettingsScreen from "../screens/SettingsScreen";
 import AddTransactionScreen from "../screens/AddTransactionScreen";
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import CategoriesScreen from '../screens/CategoriesScreen';
@@ -157,6 +158,7 @@ export default function MainTabs({ user, onLogout }) {
         component={BudgetsScreen}
         options={(p) => ({ ...hiddenTab(p), title: 'Budget Manager' })}
       />
+      <Tab.Screen name="Settings" component={SettingsScreen} options={hiddenTab} />
       <Tab.Screen name="AddTransaction" component={AddTransactionScreen} options={fullScreenTab} />
     </Tab.Navigator>
   );
