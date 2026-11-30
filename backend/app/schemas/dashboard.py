@@ -16,3 +16,15 @@ class DashboardSummary(BaseModel):
     balance: float
     transaction_count: int
     by_category: List[CategoryTotal]
+
+
+class TrendPoint(BaseModel):
+    label: str
+    total: float
+
+
+class DashboardTrend(BaseModel):
+    period: str
+    total_expense: float
+    points: List[TrendPoint]
+    by_category: List[CategoryTotal]
