@@ -4,8 +4,13 @@
     "slug": "expense-tracker-mobile",
     "version": "1.0.0",
     "orientation": "portrait",
+    "icon": "./assets/icon.png",
     "android": {
-      "package": "com.sujal.expensetracker"
+      "package": "com.sujal.expensetracker",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#000000"
+      }
     },
     "plugins": [
       "expo-secure-store"

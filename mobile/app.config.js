@@ -6,6 +6,14 @@ module.exports = ({ config }) => ({
     "expo-notifications",
     "expo-font",
     "@react-native-vector-icons/ionicons",
+    [
+      "expo-splash-screen",
+      {
+        backgroundColor: "#000000",
+        image: "./assets/splash-logo.png",
+        imageWidth: 220,
+      },
+    ],
   ],
   android: {
     ...config.android,
