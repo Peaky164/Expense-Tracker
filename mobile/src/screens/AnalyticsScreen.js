@@ -11,7 +11,67 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect } from "@react-navigation/native";
 import { getTrend } from "../api/dashboard";
 import { saveOffline, loadOffline, isNetworkError } from "../storage/offline";
+import Svg, { Circle, G } from "react-native-svg";
 import { colors } from "../theme";
+
+const SLICE_COLORS = ["#D4AF37", "#F59E0B", "#8B5CF6", "#3B82F6", "#A3A3A3"];
+
+// Top 4 categories get their own slice, the rest are grouped as "Others"
+function buildSlices(cats, total) {
+  if (!total) return [];
+  const top = cats.slice(0, 4).map((c, i) => ({
+    key: String(c.category_id),
+    name: c.name,
+    value: c.total,
+    color: SLICE_COLORS[i],
+  }));
+  const rest = cats.slice(4).reduce((sum, c) => sum + c.total, 0);
+  if (rest > 0) {
+    top.push({ key: "others", name: "Others", value: rest, color: SLICE_COLORS[4] });
+  }
+  return top;
+}
+
+function Donut({ slices, total, size = 190, stroke = 26 }) {
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const cx = size / 2;
+  let offset = 0;
+  return (
+    <View style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}>
+      <Svg width={size} height={size}>
+        <G rotation="-90" origin={`${cx}, ${cx}`}>
+          <Circle cx={cx} cy={cx} r={r} stroke="#262626" strokeWidth={stroke} fill="none" />
+          {slices.map((s) => {
+            const gap = slices.length > 1 ? 2 : 0;
+            const len = Math.max((s.value / total) * c - gap, 0);
+            const el = (
+              <Circle
+                key={s.key}
+                cx={cx}
+                cy={cx}
+                r={r}
+                stroke={s.color}
+                strokeWidth={stroke}
+                fill="none"
+                strokeDasharray={`${len} ${c - len}`}
+                strokeDashoffset={-offset}
+              />
+            );
+            offset += (s.value / total) * c;
+            return el;
+          })}
+        </G>
+      </Svg>
+      <View style={{ position: "absolute", alignItems: "center" }}>
+        <Text style={{ color: colors.textSecondary, fontSize: 12 }}>Total Spent</Text>
+        <Text style={{ color: colors.gold, fontSize: 22, fontWeight: "700", marginTop: 2 }}>
+          {money(total)}
+        </Text>
+      </View>
+    </View>
+  );
+}
 
 const RANGES = [
   { key: "this", label: "This Month" },
@@ -74,6 +134,7 @@ export default function AnalyticsScreen() {
   const cats = data?.by_category ?? [];
   const top = cats[0];
   const maxVal = Math.max(...points.map((p) => p.total), 1);
+  const slices = buildSlices(cats, total);
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
@@ -113,10 +174,39 @@ export default function AnalyticsScreen() {
           <Text style={styles.hint}>{error}</Text>
         ) : (
           <>
-            <View style={styles.card}>
-              <Text style={styles.cardLabel}>Total Spent</Text>
-              <Text style={styles.totalValue}>{money(total)}</Text>
-            </View>
+            {total === 0 ? (
+              <View style={styles.card}>
+                <Text style={styles.cardLabel}>Total Spent</Text>
+                <Text style={styles.totalValue}>{money(total)}</Text>
+              </View>
+            ) : (
+              <View style={[styles.card, { alignItems: "center" }]}>
+                <Donut slices={slices} total={total} />
+                <View style={{ alignSelf: "stretch", marginTop: 16 }}>
+                  {slices.map((s) => (
+                    <View
+                      key={s.key}
+                      style={{ flexDirection: "row", alignItems: "center", marginTop: 8 }}
+                    >
+                      <View
+                        style={{
+                          width: 10,
+                          height: 10,
+                          borderRadius: 5,
+                          backgroundColor: s.color,
+                        }}
+                      />
+                      <Text style={{ flex: 1, color: colors.text, fontSize: 13, marginLeft: 10 }}>
+                        {s.name}
+                      </Text>
+                      <Text style={{ color: colors.textSecondary, fontSize: 13 }}>
+                        {Math.round((s.value / total) * 100)}%
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              </View>
+            )}
 
             <Text style={styles.sectionTitle}>Spending Trend</Text>
             <View style={styles.card}>
