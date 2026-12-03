@@ -13,7 +13,15 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect } from "@react-navigation/native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
-import { getSummary } from "../api/dashboard";
+import { getSummary, getTrend } from "../api/dashboard";
+import Svg, {
+  Path,
+  Circle,
+  Defs,
+  LinearGradient as SvgGradient,
+  Stop,
+  Text as SvgText,
+} from "react-native-svg";
 import { saveOffline, loadOffline, isNetworkError } from "../storage/offline";
 import { colors } from "../theme";
 
@@ -41,6 +49,142 @@ function monthLabel(key) {
 }
 
 const money = (n) => `₹${Number(n).toFixed(2)}`;
+
+const MONTH_LABELS = [
+  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+];
+
+function OverviewChart({ year, month }) {
+  const [data, setData] = useState(null);
+  const [w, setW] = useState(0);
+
+  // Loads the 12 monthly totals of the selected year (cached for offline)
+  useFocusEffect(
+    useCallback(() => {
+      let cancelled = false;
+      (async () => {
+        try {
+          const res = await getTrend(year);
+          if (cancelled) return;
+          setData(res);
+          saveOffline(`trend-${year}`, res);
+        } catch (err) {
+          const cached = await loadOffline(`trend-${year}`);
+          if (!cancelled) setData(cached || null);
+        }
+      })();
+      return () => {
+        cancelled = true;
+      };
+    }, [year])
+  );
+
+  const values = (data?.points ?? []).map((p) => p.total);
+  const max = Math.max(...values, 0);
+  const ready = w > 0 && max > 0 && values.length === 12;
+  const H = 120;
+  const sel = Number(month.slice(5, 7)) - 1;
+  const step = w / 12;
+  const x = (i) => (i + 0.5) * step;
+  const y = (v) => 24 + (1 - v / max) * (H - 24 - 8);
+
+  let line = "";
+  let area = "";
+  if (ready) {
+    line = values
+      .map((v, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`)
+      .join(" ");
+    area = `${line} L${x(11).toFixed(1)} ${H} L${x(0).toFixed(1)} ${H} Z`;
+  }
+  const labelX = Math.min(Math.max(x(sel), 26), Math.max(w - 26, 26));
+
+  return (
+    <View style={overviewStyles.card}>
+      <View onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+        {max === 0 || values.length !== 12 ? (
+          <Text style={overviewStyles.hint}>
+            {data ? `No expenses in ${year} yet.` : "Chart data is not available right now."}
+          </Text>
+        ) : ready ? (
+          <>
+            <Svg width={w} height={H}>
+              <Defs>
+                <SvgGradient id="goldFill" x1="0" y1="0" x2="0" y2="1">
+                  <Stop offset="0" stopColor={colors.gold} stopOpacity="0.35" />
+                  <Stop offset="1" stopColor={colors.gold} stopOpacity="0" />
+                </SvgGradient>
+              </Defs>
+              <Path d={area} fill="url(#goldFill)" />
+              <Path
+                d={line}
+                stroke={colors.gold}
+                strokeWidth={2.5}
+                fill="none"
+                strokeLinejoin="round"
+                strokeLinecap="round"
+              />
+              {values.map((v, i) => (
+                <Circle
+                  key={i}
+                  cx={x(i)}
+                  cy={y(v)}
+                  r={i === sel ? 5 : 2.5}
+                  fill={colors.gold}
+                  stroke={i === sel ? colors.background : "none"}
+                  strokeWidth={2}
+                />
+              ))}
+              {values[sel] > 0 && (
+                <SvgText
+                  x={labelX}
+                  y={y(values[sel]) - 10}
+                  fill={colors.champagne}
+                  fontSize="11"
+                  fontWeight="700"
+                  textAnchor="middle"
+                >
+                  {`₹${Math.round(values[sel])}`}
+                </SvgText>
+              )}
+            </Svg>
+            <View style={{ flexDirection: "row" }}>
+              {MONTH_LABELS.map((m, i) => (
+                <Text
+                  key={m}
+                  style={[
+                    overviewStyles.label,
+                    { width: step },
+                    i === sel && { color: colors.gold, fontWeight: "700" },
+                  ]}
+                >
+                  {m}
+                </Text>
+              ))}
+            </View>
+          </>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+const overviewStyles = StyleSheet.create({
+  card: {
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.antique,
+    borderRadius: 14,
+    padding: 12,
+    shadowColor: colors.gold,
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 0 },
+    elevation: 4,
+  },
+  hint: { color: colors.textSecondary, textAlign: "center", paddingVertical: 20 },
+  label: { fontSize: 9, color: colors.textSecondary, textAlign: "center", marginTop: 4 },
+});
 
 export default function DashboardScreen({ user, navigation }) {
   const [summary, setSummary] = useState(null);
@@ -198,6 +342,9 @@ export default function DashboardScreen({ user, navigation }) {
             </Text>
           </View>
         </View>
+
+        <Text style={styles.sectionTitle}>Monthly Overview</Text>
+        <OverviewChart year={month.slice(0, 4)} month={month} />
 
         <Text style={styles.sectionTitle}>Quick Actions</Text>
         <View style={styles.actionsRow}>
