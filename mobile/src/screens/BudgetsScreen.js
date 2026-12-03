@@ -23,7 +23,41 @@ import {
 import { getCategories } from "../api/categories";
 import { saveOffline, loadOffline, isNetworkError } from "../storage/offline";
 import { iconFor } from "../categoryIcons";
+import Svg, { Circle, G } from "react-native-svg";
 import { colors } from "../theme";
+
+function BudgetRing({ pct, color, size = 96, stroke = 10 }) {
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const filled = (Math.min(Math.max(pct, 0), 100) / 100) * c;
+  const cx = size / 2;
+  return (
+    <View
+      style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}
+    >
+      <Svg width={size} height={size}>
+        <G rotation="-90" origin={`${cx}, ${cx}`}>
+          <Circle cx={cx} cy={cx} r={r} stroke="#262626" strokeWidth={stroke} fill="none" />
+          {filled > 0 && (
+            <Circle
+              cx={cx}
+              cy={cx}
+              r={r}
+              stroke={color}
+              strokeWidth={stroke}
+              fill="none"
+              strokeLinecap="round"
+              strokeDasharray={`${filled} ${c - filled}`}
+            />
+          )}
+        </G>
+      </Svg>
+      <Text style={{ position: "absolute", color, fontSize: 18, fontWeight: "700" }}>
+        {Math.round(pct)}%
+      </Text>
+    </View>
+  );
+}
 
 const OFFLINE_MSG = "You are offline. Connect to the internet to change budgets.";
 const AMBER = "#F59E0B";
@@ -308,24 +342,14 @@ export default function BudgetsScreen() {
         </TouchableOpacity>
       </View>
 
-      <View style={styles.summaryCard}>
-        <Text style={styles.summaryLabel}>Monthly Budget</Text>
-        <Text style={styles.summaryValue}>{money(totalLimit)}</Text>
-        <View style={styles.summaryBarBg}>
-          <View
-            style={[
-              styles.barFill,
-              {
-                width: `${Math.min(totalPct, 100)}%`,
-                backgroundColor: barColorFor(totalPct),
-              },
-            ]}
-          />
-        </View>
-        <View style={styles.summaryBottom}>
+      <View style={[styles.summaryCard, styles.summaryRow]}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.summaryLabel}>Monthly Budget</Text>
+          <Text style={styles.summaryValue}>{money(totalLimit)}</Text>
           <Text
             style={[
               styles.summaryLeft,
+              { marginTop: 12 },
               totalLeft < 0 && { color: colors.expense },
             ]}
           >
@@ -333,10 +357,8 @@ export default function BudgetsScreen() {
               ? `${money(totalLeft)} Left`
               : `${money(Math.abs(totalLeft))} Over`}
           </Text>
-          <Text style={[styles.summaryPct, { color: barColorFor(totalPct) }]}>
-            {Math.round(totalPct)}% used
-          </Text>
         </View>
+        <BudgetRing pct={totalPct} color={barColorFor(totalPct)} />
       </View>
 
       <View style={styles.sectionRow}>
@@ -501,6 +523,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 0 },
     elevation: 6,
   },
+  summaryRow: { flexDirection: "row", alignItems: "center" },
   summaryLabel: { color: colors.textSecondary, fontSize: 14 },
   summaryValue: { color: colors.text, fontSize: 30, fontWeight: "700", marginTop: 4 },
   summaryBarBg: {
