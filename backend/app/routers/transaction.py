@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
-from typing import List
+from typing import List, Optional
 
 from app.core.database import get_db
 from app.core.security import get_current_user
@@ -49,13 +49,17 @@ def create_transaction(
 def get_transactions(
     skip: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=100),
+    search: Optional[str] = Query(None, max_length=100),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    query = db.query(Transaction).filter(Transaction.owner_id == current_user.id)
+    if search and search.strip():
+        query = query.filter(
+            Transaction.description.icontains(search.strip(), autoescape=True)
+        )
     return (
-        db.query(Transaction)
-        .filter(Transaction.owner_id == current_user.id)
-        .order_by(Transaction.date.desc(), Transaction.id.desc())
+        query.order_by(Transaction.date.desc(), Transaction.id.desc())
         .offset(skip)
         .limit(limit)
         .all()
