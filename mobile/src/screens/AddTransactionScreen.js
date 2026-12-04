@@ -126,7 +126,13 @@ export default function AddTransactionScreen({ route, navigation }) {
           <Ionicons name="chevron-back" size={26} color={colors.gold} />
         </TouchableOpacity>
         <Text style={styles.title}>Add Transaction</Text>
-        <View style={styles.headerSide} />
+        <TouchableOpacity
+          onPress={handleSave}
+          disabled={saving}
+          style={styles.headerSide}
+        >
+          <Ionicons name="checkmark" size={28} color={colors.gold} />
+        </TouchableOpacity>
       </View>
 
       <ScrollView
@@ -159,7 +165,14 @@ export default function AddTransactionScreen({ route, navigation }) {
           />
         </View>
 
-        <Text style={styles.label}>Select Category</Text>
+        <View style={styles.labelRow}>
+          <Text style={[styles.label, { marginTop: 0, marginBottom: 0 }]}>
+            Select Category
+          </Text>
+          <TouchableOpacity onPress={() => navigation.navigate("Categories")}>
+            <Text style={styles.viewAll}>View All</Text>
+          </TouchableOpacity>
+        </View>
         {shownCategories.length === 0 ? (
           <Text style={styles.hint}>
             No {type} categories yet. Create one from Profile, then Categories.
@@ -284,6 +297,14 @@ const styles = StyleSheet.create({
     marginTop: 22,
     marginBottom: 10,
   },
+  labelRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginTop: 22,
+    marginBottom: 10,
+  },
+  viewAll: { color: colors.gold, fontSize: 13, fontWeight: "600" },
   hint: { color: colors.textSecondary },
   tileWrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   tile: {
