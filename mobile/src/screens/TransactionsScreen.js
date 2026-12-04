@@ -412,7 +412,7 @@ export default function TransactionsScreen({ navigation }) {
       <View style={styles.header}>
         <Text style={styles.screenTitle}>Transactions</Text>
         <TouchableOpacity style={styles.addBtn} onPress={openAdd}>
-          <Text style={styles.addBtnText}>+ Add</Text>
+          <Ionicons name="add-circle" size={40} color={colors.gold} />
         </TouchableOpacity>
       </View>
 
@@ -670,7 +670,7 @@ export default function TransactionsScreen({ navigation }) {
           pending.length === 0 ? (
             <Text style={styles.hint}>
               {filter === "all"
-                ? 'No transactions yet. Tap "+ Add" to create one.'
+                ? "No transactions yet. Tap the gold + button to create one."
                 : "No transactions of this type loaded."}
             </Text>
           ) : null
@@ -797,12 +797,12 @@ const styles = StyleSheet.create({
   title: { fontSize: 22, fontWeight: "700", color: colors.gold },
   screenTitle: { fontSize: 24, fontWeight: "700", color: colors.text },
   addBtn: {
-    backgroundColor: colors.gold,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 10,
+    shadowColor: colors.gold,
+    shadowOpacity: 0.6,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 0 },
+    elevation: 6,
   },
-  addBtnText: { color: "#000000", fontWeight: "700" },
   row: {
     flexDirection: "row",
     alignItems: "center",
