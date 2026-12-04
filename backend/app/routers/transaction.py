@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 from typing import List, Optional
 
@@ -55,8 +56,12 @@ def get_transactions(
 ):
     query = db.query(Transaction).filter(Transaction.owner_id == current_user.id)
     if search and search.strip():
-        query = query.filter(
-            Transaction.description.icontains(search.strip(), autoescape=True)
+        term = search.strip()
+        query = query.join(Category, Transaction.category_id == Category.id).filter(
+            or_(
+                Transaction.description.icontains(term, autoescape=True),
+                Category.name.icontains(term, autoescape=True),
+            )
         )
     return (
         query.order_by(Transaction.date.desc(), Transaction.id.desc())

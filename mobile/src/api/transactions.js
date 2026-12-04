@@ -1,8 +1,10 @@
 import client from "./client";
 
-// One page of transactions (newest first)
-export async function getTransactions(skip = 0, limit = 20) {
-  const res = await client.get("/transactions/", { params: { skip, limit } });
+// One page of transactions (newest first); search is optional
+export async function getTransactions(skip = 0, limit = 20, search = "") {
+  const params = { skip, limit };
+  if (search && search.trim()) params.search = search.trim();
+  const res = await client.get("/transactions/", { params });
   return res.data;
 }
 

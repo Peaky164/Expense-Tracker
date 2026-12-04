@@ -29,6 +29,18 @@ def test_search_matches_description_case_insensitive(client, auth):
     assert descriptions == ["Lunch at Cafe", "cafe snacks"]
 
 
+def test_search_matches_category_name(client, auth):
+    food = make_category(client, auth, "Food", "expense")
+    travel = make_category(client, auth, "Travel", "expense")
+    post_tx(client, auth, food, 100, "Lunch")
+    post_tx(client, auth, food, 60, None)
+    post_tx(client, auth, travel, 35, "Bus")
+
+    res = client.get("/transactions/", params={"search": "food"}, headers=auth)
+    assert res.status_code == 200
+    assert sorted(t["amount"] for t in res.json()) == [60, 100]
+
+
 def test_search_treats_percent_as_plain_text(client, auth):
     food = make_category(client, auth, "Food", "expense")
     post_tx(client, auth, food, 100, "50% off sale")

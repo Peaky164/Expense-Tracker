@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   View,
   Text,
@@ -70,6 +70,14 @@ export default function TransactionsScreen({ navigation }) {
   const [offline, setOffline] = useState(false);
   const [pending, setPending] = useState([]);
   const [filter, setFilter] = useState("all");
+  const [search, setSearch] = useState("");
+  const [query, setQuery] = useState("");
+
+  // Wait until the person stops typing before asking the server
+  useEffect(() => {
+    const t = setTimeout(() => setQuery(search.trim()), 400);
+    return () => clearTimeout(t);
+  }, [search]);
 
   // The edit form (adding a new transaction now uses the Add Transaction screen)
   const [modalVisible, setModalVisible] = useState(false);
@@ -97,14 +105,14 @@ export default function TransactionsScreen({ navigation }) {
       await flushPending();
       setPending(await getPending());
       const [txs, cats] = await Promise.all([
-        getTransactions(0, PAGE_SIZE),
+        getTransactions(0, PAGE_SIZE, query),
         getCategories(),
       ]);
       setTransactions(txs);
       setCategories(cats);
       setHasMore(txs.length === PAGE_SIZE);
       setOffline(false);
-      saveOffline("transactions", txs);
+      if (!query) saveOffline("transactions", txs);
       saveOffline("categories", cats);
     } catch (err) {
       if (isNetworkError(err)) {
@@ -112,7 +120,13 @@ export default function TransactionsScreen({ navigation }) {
         const cachedTxs = await loadOffline("transactions");
         const cachedCats = await loadOffline("categories");
         if (cachedTxs && cachedCats) {
-          setTransactions(cachedTxs);
+          setTransactions(
+            query
+              ? cachedTxs.filter((t) =>
+                  (t.description || "").toLowerCase().includes(query.toLowerCase())
+                )
+              : cachedTxs
+          );
           setCategories(cachedCats);
           setHasMore(false);
           setOffline(true);
@@ -126,13 +140,13 @@ export default function TransactionsScreen({ navigation }) {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [query]);
 
   const loadMore = async () => {
     if (loadingMore || !hasMore || loading) return;
     setLoadingMore(true);
     try {
-      const next = await getTransactions(transactions.length, PAGE_SIZE);
+      const next = await getTransactions(transactions.length, PAGE_SIZE, query);
       setTransactions((prev) => [...prev, ...next]);
       setHasMore(next.length === PAGE_SIZE);
     } catch (err) {
@@ -148,6 +162,16 @@ export default function TransactionsScreen({ navigation }) {
       load();
     }, [load])
   );
+
+  // Reload when the search text changes (skip the first run: the tab focus already loads)
+  const firstRun = React.useRef(true);
+  useEffect(() => {
+    if (firstRun.current) {
+      firstRun.current = false;
+      return;
+    }
+    load();
+  }, [query, load]);
 
   const categoryById = (id) => categories.find((c) => c.id === id);
 
@@ -399,6 +423,24 @@ export default function TransactionsScreen({ navigation }) {
         <TouchableOpacity style={styles.smsBtn} onPress={pickCsv}>
           <Text style={styles.smsBtnText}>Import CSV</Text>
         </TouchableOpacity>
+      </View>
+
+      <View style={styles.searchBox}>
+        <Ionicons name="search" size={18} color={colors.textSecondary} />
+        <TextInput
+          style={styles.searchInput}
+          value={search}
+          onChangeText={setSearch}
+          placeholder="Search transactions"
+          placeholderTextColor={colors.textSecondary}
+          returnKeyType="search"
+          autoCorrect={false}
+        />
+        {search.length > 0 && (
+          <TouchableOpacity onPress={() => setSearch("")}>
+            <Ionicons name="close-circle" size={18} color={colors.textSecondary} />
+          </TouchableOpacity>
+        )}
       </View>
 
       <View style={styles.filterRow}>
@@ -858,6 +900,24 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   smsBtnText: { color: colors.gold, fontWeight: "700" },
+  searchBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginHorizontal: 16,
+    marginTop: 8,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderColor: colors.dark,
+    borderRadius: 12,
+    backgroundColor: colors.card,
+  },
+  searchInput: {
+    flex: 1,
+    paddingVertical: 10,
+    fontSize: 16,
+    color: colors.text,
+  },
   filterRow: {
     flexDirection: "row",
     gap: 8,
