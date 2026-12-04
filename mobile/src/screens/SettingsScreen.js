@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { View, Text, Switch, ScrollView, Alert, StyleSheet } from "react-native";
 import Constants from "expo-constants";
+import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 import {
   canUseBiometrics,
@@ -80,10 +81,17 @@ export default function SettingsScreen() {
       </View>
 
       <Text style={styles.section}>About</Text>
-      <View style={[styles.card, styles.aboutCard]}>
-        <Ionicons name="information-circle" size={28} color={colors.gold} />
-        <Text style={styles.appName}>Expense Tracker</Text>
-        <Text style={styles.version}>Version {version}</Text>
+      <View style={styles.aboutWrap}>
+        <LinearGradient
+          colors={[colors.deepGold, colors.brightGold]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.aboutCard}
+        >
+          <Ionicons name="information-circle" size={28} color="#000000" />
+          <Text style={styles.appName}>Expense Tracker</Text>
+          <Text style={styles.version}>Version {version}</Text>
+        </LinearGradient>
       </View>
     </ScrollView>
   );
@@ -115,7 +123,19 @@ const styles = StyleSheet.create({
   rowText: { flex: 1, marginHorizontal: 14 },
   label: { color: colors.text, fontSize: 16, fontWeight: "600" },
   sub: { color: colors.textSecondary, fontSize: 12, marginTop: 4 },
-  aboutCard: { alignItems: "center", paddingVertical: 24 },
-  appName: { color: colors.gold, fontSize: 20, fontWeight: "700", marginTop: 8 },
-  version: { color: colors.textSecondary, fontSize: 13, marginTop: 4 },
+  aboutWrap: {
+    borderRadius: 14,
+    shadowColor: colors.gold,
+    shadowOpacity: 0.5,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 0 },
+    elevation: 8,
+  },
+  aboutCard: {
+    alignItems: "center",
+    paddingVertical: 24,
+    borderRadius: 14,
+  },
+  appName: { color: "#000000", fontSize: 20, fontWeight: "700", marginTop: 8 },
+  version: { color: "#000000", fontSize: 13, marginTop: 4, opacity: 0.8 },
 });
