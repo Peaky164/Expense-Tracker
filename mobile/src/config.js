@@ -1,7 +1,7 @@
 import Constants from 'expo-constants';
 
 // Backup address, used only if the app cannot find the dev server's address.
-const FALLBACK = 'http://10.198.23.89:8000';
+const FALLBACK = 'https://expense-tracker-hlfg.onrender.com';
 
 // In development, Metro's address is the PC's address, so it stays correct
 // even when the hotspot gives the PC a new IP.
