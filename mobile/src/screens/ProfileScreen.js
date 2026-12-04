@@ -2,6 +2,7 @@ import React from "react";
 import { View, Text, TouchableOpacity, ScrollView, Alert, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
+import { LinearGradient } from "expo-linear-gradient";
 import { colors } from "../theme";
 
 export default function ProfileScreen({ user, onLogout, navigation }) {
@@ -23,6 +24,12 @@ export default function ProfileScreen({ user, onLogout, navigation }) {
     <SafeAreaView style={styles.container} edges={["top"]}>
       <View style={styles.header}>
         <Text style={styles.title}>Profile</Text>
+        <TouchableOpacity
+          style={styles.settingsBtn}
+          onPress={() => navigation.navigate("Settings")}
+        >
+          <Ionicons name="settings" size={24} color={colors.gold} />
+        </TouchableOpacity>
       </View>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.avatar}>
@@ -41,8 +48,16 @@ export default function ProfileScreen({ user, onLogout, navigation }) {
           ))}
         </View>
 
-        <TouchableOpacity style={styles.logoutBtn} onPress={onLogout}>
-          <Text style={styles.logoutText}>Log out</Text>
+        <TouchableOpacity style={styles.logoutBtn} onPress={onLogout} activeOpacity={0.85}>
+          <LinearGradient
+            colors={[colors.deepGold, colors.brightGold]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.logoutGradient}
+          >
+            <Ionicons name="log-out" size={20} color="#000000" />
+            <Text style={styles.logoutText}>Log Out</Text>
+          </LinearGradient>
         </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>
@@ -53,6 +68,13 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   header: { paddingHorizontal: 16, paddingVertical: 14, alignItems: "center" },
   title: { fontSize: 22, fontWeight: "700", color: colors.text },
+  settingsBtn: {
+    position: "absolute",
+    right: 16,
+    top: 0,
+    bottom: 0,
+    justifyContent: "center",
+  },
   content: { alignItems: "center", padding: 20, paddingBottom: 40 },
   avatar: {
     width: 96,
@@ -81,6 +103,11 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     marginTop: 28,
     overflow: "hidden",
+    shadowColor: colors.gold,
+    shadowOpacity: 0.45,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 0 },
+    elevation: 8,
   },
   menuRow: {
     flexDirection: "row",
@@ -93,11 +120,21 @@ const styles = StyleSheet.create({
   menuLabel: { flex: 1, color: colors.text, fontSize: 16, marginLeft: 14 },
   logoutBtn: {
     alignSelf: "stretch",
-    backgroundColor: colors.gold,
-    borderRadius: 12,
-    paddingVertical: 14,
-    alignItems: "center",
+    borderRadius: 14,
     marginTop: 28,
+    shadowColor: colors.gold,
+    shadowOpacity: 0.5,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 0 },
+    elevation: 8,
+  },
+  logoutGradient: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    borderRadius: 14,
+    paddingVertical: 14,
   },
   logoutText: { color: "#000000", fontWeight: "700", fontSize: 16 },
 });
