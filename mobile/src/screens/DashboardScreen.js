@@ -286,8 +286,10 @@ export default function DashboardScreen({ user, navigation }) {
             You are offline. Showing your last saved data.
           </Text>
         )}
-        <Text style={styles.hello}>Hello,</Text>
-        <Text style={styles.welcome}>{user?.name}</Text>
+        <Text style={styles.welcome}>
+          <Text style={styles.hello}>Hello, </Text>
+          {user?.name}
+        </Text>
 
         <View style={styles.monthRow}>
           <TouchableOpacity onPress={() => setMonth(shiftMonth(month, -1))}>
@@ -361,7 +363,14 @@ export default function DashboardScreen({ user, navigation }) {
           ))}
         </View>
 
-        <Text style={styles.sectionTitle}>Spending by category</Text>
+        <View style={styles.sectionHeader}>
+          <Text style={[styles.sectionTitle, { marginTop: 0, marginBottom: 0 }]}>
+            Spending by category
+          </Text>
+          <TouchableOpacity onPress={() => navigation.navigate("Analytics")}>
+            <Text style={styles.viewAll}>View All</Text>
+          </TouchableOpacity>
+        </View>
         {breakdown.length === 0 ? (
           <Text style={styles.hint}>
             {count === 0
@@ -453,6 +462,14 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     color: colors.champagne,
   },
+  sectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginTop: 24,
+    marginBottom: 8,
+  },
+  viewAll: { color: colors.gold, fontSize: 13, fontWeight: "600" },
   actionsRow: { flexDirection: "row", gap: 12 },
   actionBtn: {
     flex: 1,
