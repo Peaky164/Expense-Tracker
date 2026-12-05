@@ -1,5 +1,12 @@
+.env
+.vscode/
 venv/
 __pycache__/
 *.pyc
-.env
-.vscode/
+node_modules/
+.expo/
+.pytest_cache/
+__pycache__/
+# Firebase / Google config (never commit)
+google-services.json
+GoogleService-Info.plist
